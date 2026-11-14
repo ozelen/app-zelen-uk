@@ -36,3 +36,9 @@ header.row { align-items: flex-start; } header.row button { margin-top: 10px; }
 .rowline { font-size: 0.9rem; border-top: 1px solid var(--line); padding-top: 6px; }
 .kpis { display: flex; gap: 24px; margin: 0; } .kpis span span { display: block; font-size: 0.75rem; } .kpis strong { font-size: 1.2rem; }
 select { font: inherit; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--fg); width: 100%; }
+.meter { display: grid; grid-template-columns: 64px 1fr 96px; gap: 10px; align-items: center; margin: 8px 0; } .meter > :last-child { text-align: right; }
+.bar { display: block; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; } .bar i { display: block; height: 100%; background: var(--accent); } .bar i.over { background: #d9534f; }
+.scanner video { width: 100%; border-radius: 10px; background: #000; aspect-ratio: 4 / 3; object-fit: cover; }
+.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } input.grams { width: 72px; text-align: right; }
+h2.sub { margin-top: 16px; } .small { font-size: 0.8rem; margin-top: 0; } .form form.row { margin: 12px 0; } .form form.row button { margin: 0; }
+.form form.row button, .row > button { white-space: nowrap; flex-shrink: 0; }

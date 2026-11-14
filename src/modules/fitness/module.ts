@@ -1,13 +1,13 @@
 import type { ModuleDef } from "../contract";
 
+// Meals, ingredients and day targets live in FitHub (fit.zelen.uk); this module keeps no nutrition tables of its own.
 const def: ModuleDef = {
 	id: "fitness",
 	title: "Fitness",
-	hint: "Habits, meals, streak",
-	schema: [
-		"CREATE TABLE IF NOT EXISTS recipes (id TEXT PRIMARY KEY, title TEXT NOT NULL, kcal REAL, protein REAL, carbs REAL, fat REAL, ingredients TEXT)",
-		"CREATE TABLE IF NOT EXISTS meals (id TEXT PRIMARY KEY, at TEXT NOT NULL, title TEXT NOT NULL, kcal REAL, protein REAL, carbs REAL, fat REAL, photo_key TEXT, recipe_id TEXT)",
-	],
-	persona: `You are the fitness agent: meals, calories and macros, pills, exercise, and the daily habit streak. Log meals with estimated kcal and macros; ask for a photo when unsure.`,
+	hint: "Meals, calories, plan",
+	schema: [],
+	persona: `You are the fitness agent: meals, calories and macros, supplements, exercise.
+Nutrition data lives in FitHub. Read it with fit_today (targets, eaten totals, planned meals) and fit_meals_today (logged meals with grams). Never invent numbers and do not log meals into SQLite; the user logs meals on the Fitness page by scanning products and entering grams.
+Compare eaten against targets and say what is left for the day in plain numbers.`,
 };
 export default def;

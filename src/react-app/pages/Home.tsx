@@ -53,6 +53,21 @@ export default function Home() {
 					)}
 				</section>
 			)}
+			{home?.dashboards.fitness && (
+				<section className="card">
+					<h2>Fitness · today</h2>
+					{"error" in home.dashboards.fitness ? (
+						<p className="muted">fit.zelen.uk unreachable: {String(home.dashboards.fitness.error)}</p>
+					) : (
+						<p className="kpis">
+							{(["calories", "proteins", "fats", "carbs"] as const).map((k) => {
+								const { eaten, targets } = home.dashboards.fitness as { eaten: Record<string, number>; targets: Record<string, number> | null };
+								return <span key={k}><span className="muted">{k === "calories" ? "kcal" : k}</span><strong>{Math.round(eaten[k])}</strong>{targets && <span className="muted">of {Math.round(targets[k])}</span>}</span>;
+							})}
+						</p>
+					)}
+				</section>
+			)}
 			<section className="card">
 				<h2>Achievements</h2>
 				{achievements.length === 0 && <p className="muted">Reach a goal in any module and it shows up here.</p>}

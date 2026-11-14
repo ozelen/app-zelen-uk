@@ -17,6 +17,7 @@
 		"@cloudflare/ai-chat": "^0.12.1",
 		"agents": "^0.28.1",
 		"ai": "^7.0.143",
+		"barcode-detector": "^3.2.3",
 		"hono": "4.11.1",
 		"react": "19.2.1",
 		"react-dom": "19.2.1",

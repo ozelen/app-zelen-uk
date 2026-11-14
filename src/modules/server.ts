@@ -4,9 +4,10 @@ import type { ToolSet } from "ai";
 import type { ModuleAgent } from "../worker/module-agent";
 import { tools as financeTools } from "./finance/tools";
 import { routes as financeRoutes, dashboard as financeDashboard } from "./finance/routes";
+import { routes as fitnessRoutes, dashboard as fitnessDashboard, tools as fitnessTools } from "./fitness/routes";
 
 export type ModuleTools = (ctx: { env: Env; userId: string; mod: DurableObjectStub<ModuleAgent> }) => ToolSet;
-export const MODULE_TOOLS: Partial<Record<string, ModuleTools>> = { finance: financeTools };
+export const MODULE_TOOLS: Partial<Record<string, ModuleTools>> = { finance: financeTools, fitness: fitnessTools };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const MODULE_ROUTES: Partial<Record<string, Hono<any>>> = { finance: financeRoutes };
-export const MODULE_DASHBOARD: Partial<Record<string, (env: Env, email: string) => Promise<Record<string, unknown>>>> = { finance: financeDashboard };
+export const MODULE_ROUTES: Partial<Record<string, Hono<any>>> = { finance: financeRoutes, fitness: fitnessRoutes };
+export const MODULE_DASHBOARD: Partial<Record<string, (env: Env, email: string) => Promise<Record<string, unknown>>>> = { finance: financeDashboard, fitness: fitnessDashboard };
