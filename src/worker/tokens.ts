@@ -13,6 +13,6 @@ export async function signUserToken(env: Env, email: string, aud: string) {
 }
 
 export function jwks(env: Env) {
-	const { d: _d, key_ops: _k, ...pub } = privateJwk(env);
-	return { keys: [pub] };
+	const { kty, crv, x, y, kid, alg, use } = privateJwk(env) as JsonWebKey & { kid: string; use?: string };
+	return { keys: [{ kty, crv, x, y, kid, alg, use }] };
 }
