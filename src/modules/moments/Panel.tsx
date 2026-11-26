@@ -1,11 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 type Edits = Record<string, number> & { crop?: number[] };
-type Photo = { hash: string; scene: string; edits: Edits; notes: string };
+type Photo = { hash: string; scene: string; edits: Edits; notes: string; category: string; title: string; stock: Record<string, string> };
+type Counts = { developed: number; sanity: number; queue: number; categories: Record<string, number> };
 type Tool = { label: string; min: number; max: number; step: number };
 type Box = [number, number, number, number];
 
 const api = (path: string, init?: RequestInit) => fetch(`/api/modules/moments/m/${path}`, init);
+const post = (path: string, body: unknown) => api(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }).catch(() => null);
+const PAGE = 24;
 
 // Photos developed from RAW on the Mac: pick one, then crop, rotate, tune, or tell the AI what to fix.
 export default function MomentsPanel() {
@@ -19,18 +22,63 @@ export default function MomentsPanel() {
 	const [msg, setMsg] = useState("");
 	const [v, setV] = useState(0); // image cache-buster, bumped after every edit
 	const start = useRef<[number, number]>(undefined);
+	const [cat, setCat] = useState("");
+	const [total, setTotal] = useState(0);
+	const [counts, setCounts] = useState<Counts>();
+	const [picked, setPicked] = useState<Set<string>>(new Set());
+	const seq = useRef(0); // only the latest request may land (a filter change cancels older pages)
+	const loading = useRef(false);
+	const sentinel = useRef<HTMLDivElement>(null);
 
-	const load = useCallback(() => {
-		api("api/developed")
+	const load = useCallback((offset: number, category: string) => {
+		const id = ++seq.current;
+		loading.current = true;
+		api(`api/developed?offset=${offset}&limit=${PAGE}&category=${encodeURIComponent(category)}`)
 			.then(async (r) => {
 				const body = await r.json().catch(() => ({}));
+				if (id !== seq.current) return;
+				loading.current = false;
 				if (!r.ok) return setMsg(body.error ?? `Moments: ${r.status}`);
-				setPhotos(body.photos);
+				setPhotos((all) => (offset ? [...all, ...body.photos] : body.photos));
 				setTools(body.tools);
+				setTotal(body.total);
+				setCounts(body.counts);
 			})
-			.catch(() => setMsg("Moments: offline"));
+			.catch(() => { loading.current = false; setMsg("Moments: offline"); });
 	}, []);
-	useEffect(load, [load]);
+	useEffect(() => load(0, cat), [load, cat]);
+	// Next page when the end of the grid comes near the viewport.
+	useEffect(() => {
+		const el = sentinel.current;
+		if (!el || photos.length >= total) return;
+		const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && !loading.current) load(photos.length, cat); }, { rootMargin: "400px" });
+		io.observe(el);
+		return () => io.disconnect();
+	}, [photos.length, total, cat, load, open]);
+
+	const pick = (h: string) => setPicked((s) => { const n = new Set(s); if (!n.delete(h)) n.add(h); return n; });
+	const merge = (list: Photo[]) => setPhotos((all) => all.map((x) => list.find((p) => p.hash === x.hash) ?? x));
+	const stock = async (action: string) => {
+		setBusy(action);
+		const r = await post("api/stock", { hashes: [...picked], action });
+		setBusy("");
+		if (!r?.ok) return setMsg(`Could not update (${r?.status ?? "offline"}).`);
+		const body = await r.json();
+		merge(body.photos);
+		setCounts(body.counts);
+		setPicked(new Set());
+	};
+	const reviewPicked = async () => {
+		const list = [...picked];
+		for (const [i, hash] of list.entries()) {
+			setBusy(`Reviewing ${i + 1} of ${list.length}…`);
+			const r = await post("api/edit", { hash, action: "review" });
+			if (r?.ok) merge([await r.json()]);
+		}
+		setBusy("");
+		setPicked(new Set());
+		setV((n) => n + 1);
+	};
 
 	const show = (p: Photo) => {
 		setOpen(p);
@@ -41,15 +89,11 @@ export default function MomentsPanel() {
 	const act = async (action: string) => {
 		if (!open) return;
 		setBusy(action);
-		const r = await api("api/edit", {
-			method: "POST",
-			headers: { "content-type": "application/json" },
-			body: JSON.stringify({ hash: open.hash, action, ...values, crop: box?.map((n) => n.toFixed(4)).join(",") ?? "", prompt }),
-		}).catch(() => null);
+		const r = await post("api/edit", { hash: open.hash, action, ...values, crop: box?.map((n) => n.toFixed(4)).join(",") ?? "", prompt });
 		setBusy("");
 		if (!r?.ok) return setMsg((await r?.json().catch(() => null))?.error ?? `Edit failed (${r?.status ?? "offline"}).`);
 		const p: Photo = await r.json();
-		setPhotos((all) => all.map((x) => (x.hash === p.hash ? p : x)));
+		merge([p]);
 		show(p);
 		setPrompt("");
 		setV((n) => n + 1);
@@ -71,14 +115,40 @@ export default function MomentsPanel() {
 		return (
 			<section className="card">
 				<h2>Developed photos</h2>
+				{counts && <p className="muted small">{counts.developed} developed · {counts.queue} waiting in the stock queue · {counts.sanity} waiting for the sanity check</p>}
 				{msg && <p className="muted">{msg}</p>}
+				{counts && (
+					<p style={{ display: "flex", flexWrap: "wrap", gap: "4px 12px" }}>
+						{[["", `All (${counts.developed})`], ...Object.entries(counts.categories).map(([c, n]) => [c, `${c} (${n})`])].map(([c, label]) => (
+							<button key={c} className="link" aria-pressed={cat === c} style={{ fontWeight: cat === c ? 700 : 400 }} onClick={() => { setCat(c); setPicked(new Set()); }}>{label}</button>
+						))}
+					</p>
+				)}
+				<p className="row">
+					<span className="muted small">{picked.size ? `${picked.size} selected` : `${photos.length} of ${total} shown`}</span>
+					<span style={{ display: "flex", flexWrap: "wrap", gap: 12, justifyContent: "flex-end" }}>
+						{busy && <span className="muted small">{busy}</span>}
+						{picked.size > 0 && !busy && <>
+							<button className="link" onClick={() => stock("approved")}>Approve for stock</button>
+							<button className="link" onClick={() => stock("rejected")}>Reject</button>
+							<button className="link" onClick={reviewPicked}>AI review</button>
+							<button className="link" onClick={() => setPicked(new Set())}>Clear</button>
+						</>}
+						{!busy && <button className="link" onClick={() => setPicked(new Set(photos.map((p) => p.hash)))}>Select shown</button>}
+					</span>
+				</p>
 				<div className="grid">
 					{photos.map((p) => (
-						<button key={p.hash} className="link" onClick={() => show(p)}>
-							<img src={`/api/modules/moments/m/e/${p.hash}?v=${v}`} loading="lazy" alt={p.scene} style={{ width: "100%", borderRadius: 10, display: "block" }} />
-						</button>
+						<div key={p.hash} style={{ position: "relative" }}>
+							<button className="link" onClick={() => show(p)} style={{ display: "block", width: "100%" }}>
+								<img src={`/api/modules/moments/m/e/${p.hash}?v=${v}`} loading="lazy" alt={p.title || p.scene} style={{ width: "100%", aspectRatio: "3 / 2", objectFit: "cover", borderRadius: 10, display: "block", outline: picked.has(p.hash) ? "3px solid var(--accent)" : "none" }} />
+							</button>
+							<input type="checkbox" aria-label={`Select ${p.title || p.hash}`} checked={picked.has(p.hash)} onChange={() => pick(p.hash)} style={{ position: "absolute", top: 8, left: 8, width: 22, height: 22 }} />
+							<p className="muted small">{p.category} · {Object.entries(p.stock).map(([s, st]) => `${s}: ${st}`).join(" · ") || "not judged"}</p>
+						</div>
 					))}
 				</div>
+				<div ref={sentinel} />
 			</section>
 		);
 
