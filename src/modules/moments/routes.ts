@@ -3,7 +3,7 @@ import { Hono } from "hono";
 type Ctx = { Bindings: Env; Variables: { me: { email: string; id: string } } };
 
 // What the Moments page may reach on the Mac's review server.
-const ALLOWED = /^(api\/(developed|edit|stock|photo\/[0-9a-f]{40})|e\/[0-9a-f]{40})$/;
+const ALLOWED = /^(api\/(developed|applications|edit|bulk|agency|send|photo\/[0-9a-f]{40})|[et]\/[0-9a-f]{40})$/;
 
 // Mounted at /api/modules/moments: /m/<path> is the review server on the Mac, behind a Cloudflare Tunnel.
 // Access service token at the edge, the server's own key behind it (it refuses tunnel traffic without one).
