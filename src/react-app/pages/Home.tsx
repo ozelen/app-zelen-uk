@@ -43,7 +43,7 @@ export default function Home() {
 				<section className="card">
 					<h2>Finance · {"month" in home.dashboards.finance ? String(home.dashboards.finance.month) : "this month"}</h2>
 					{"error" in home.dashboards.finance ? (
-						<p className="muted">fin.zelen.uk unreachable: {home.dashboards.finance.error}</p>
+						<p className="muted">fin.zelen.uk unreachable: {String(home.dashboards.finance.error)}</p>
 					) : (
 						<p className="kpis">
 							<span><span className="muted">In</span><strong>{eur(home.dashboards.finance.income)}</strong></span>

@@ -5,3 +5,7 @@ ACCESS_AUD=
 FIN_ACCESS_CLIENT_ID=
 FIN_ACCESS_CLIENT_SECRET=
 APP_JWT_PRIVATE_JWK=
+
+# moments: review server on the Mac; MOMENTS_KEY must equal the one in ~/projects/moments.zelen.uk/.env
+MOMENTS_URL=http://127.0.0.1:8765
+MOMENTS_KEY=

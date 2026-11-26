@@ -1,5 +1,5 @@
 // The contract every module implements. A module team owns src/modules/<id>/ and nothing else.
-export type ModuleId = "finance" | "fitness" | "career" | "education";
+export type ModuleId = "finance" | "fitness" | "career" | "education" | "moments";
 
 export type ModuleDef = {
 	id: ModuleId;
